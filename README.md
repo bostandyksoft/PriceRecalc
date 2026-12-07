@@ -1,38 +1,41 @@
-# CameraX-MLKit
+# PriceRecalc
 
-This example uses CameraX's MlKitAnalyzer to perform QR Code scanning. For QR Codes that encode Urls, this app will prompt the user to open the Url in a broswer. This app can be adapted to handle other types of QR Code data.
+Android-приложение для покупателя: наводишь камеру на ценники на полке, а приложение находит их в кадре и прямо
+поверх изображения показывает цену в пересчёте на единицу измерения (например, «р/кг»). Так проще сравнивать
+товары в разных фасовках.
 
-The interesting part of the code is in `MainActivity.kt` in the `startCamera()` function. There, we set up BarcodeScannerOptions to match on QR Codes. Then we call `cameraController.setImageAnalysisAnalyzer` with an `MlKitAnalyzer` (available as of CameraX 1.2). We also pass in `COORDINATE_SYSTEM_VIEW_REFERENCED` so that CameraX will handle the cordinates coming off of the camera sensor, making it easy to draw a box around the QR Code. Finally, we create a QrCodeDrawable, which is a class defined in this sample, extending View, for displaying an overlay on the QR Code and handling tap events on the QR Code.
+Состояние: каркас приложения с камерой и отрисовкой подсказок готов, распознавание ценников пока заглушка.
+Детектор ценников (YOLOv5) обучается отдельно и в приложение ещё не встроен.
 
-You can open this project in Android Studio to explore the code further, and to build and run the application on a test device.
+## Структура
 
-## Screenshots
+| Каталог | Что внутри |
+|---|---|
+| `app/` | Android-приложение (Kotlin/Java, CameraX) |
+| `ml/yolo_project/` | YOLOv5, урезанный до детекции, и конфигурация обучения детектора ценников |
+| `ml/datasets/pricecards/` | размеченный датасет ценников (формат YOLO) |
+| `ml/weights/pricecards.pt` | текущие обученные веса детектора |
 
-<img src="screenshots/camerax-mlkit.png" height="700" alt="Screenshot of QR-code reader app scanning a QR code for the website google.com"/>
+## Сборка и запуск приложения
 
-## Command line options 
+Нужны Android SDK и JDK 11 или 17: Gradle 7.4 на более новых JDK не запускается.
 
-### Build
-
-To build the app directly from the command line, run:
 ```sh
-./gradlew assembleDebug
+./gradlew assembleDebug          # сборка APK
+./gradlew installDebug           # установка на подключённое по adb устройство
+./gradlew test                   # unit-тесты на JVM
+./gradlew connectedAndroidTest   # инструментальные тесты на устройстве
 ```
 
-### Test
+Проект также открывается в Android Studio.
 
-Unit testing and instrumented device testing share the same code. To test the app using Robolectric, no device required, run:
+## Обучение детектора
+
+Из каталога `ml/yolo_project/`, Python 3.12:
+
 ```sh
-./gradlew test
+uv run -p 3.12 --with-requirements requirements.txt train.py --data data/pricecards.yaml --weights yolov5s.pt --img 640 --batch-size 2 --epochs 600
+uv run -p 3.12 --with-requirements requirements.txt detect.py --weights ../weights/pricecards.pt --source ../datasets/pricecards/images/validate
 ```
 
-To run the same tests in an Android device connected via ADB, run:
-```sh
-./gradlew connectedAndroidTest
-```
-
-Alternatively, test running configurations can be added to Android Studio for convenience (and a nice UI). To do that:
-1. Go to: `Run` > `Edit Configurations` > `Add New Configuration`.
-1. For Robolectric select `Android JUnit`, for connected device select `Android Instrumented Tests`.
-1. Select `app` module and `com.android.example.cameraxbasic.MainInstrumentedTest` class.
-1. Optional: Give the run configuration a name, like `test robolectric` or `test device`
+Подробнее об архитектуре приложения и устройстве ML-части — в [CLAUDE.md](CLAUDE.md).

@@ -55,7 +55,7 @@ public class PriceCardsImageAnalyzer implements ImageAnalysis.Analyzer {
     @Override
     public void analyze(@NonNull ImageProxy imageProxy) {
         System.out.printf("%s %s %s", lastRequest, responded, System.nanoTime());
-0        if (lastRequest == null || !responded || Duration.ofNanos(System.nanoTime() - lastRequest).getSeconds() > 1) {
+        if (lastRequest == null || !responded || Duration.ofNanos(System.nanoTime() - lastRequest).getSeconds() > 1) {
             lastRequest = System.nanoTime();
 
             //TODO realize consumer
